@@ -1,0 +1,70 @@
+version: "3.8"
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: supermarket_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: supermarket_db
+      MYSQL_USER: supermarket_user
+      MYSQL_PASSWORD: supermarket_pass
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./init_minimal.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - supermarket_network
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "mysqladmin",
+          "ping",
+          "-h",
+          "localhost",
+          "-u",
+          "supermarket_user",
+          "-psupermarket_pass",
+        ]
+      timeout: 20s
+      retries: 10
+
+  app:
+    build: .
+    container_name: supermarket_app
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=mysql+pymysql://supermarket_user:supermarket_pass@mysql:3306/supermarket_db
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_USER=supermarket_user
+      - DB_PASSWORD=supermarket_pass
+      - DB_NAME=supermarket_db
+      - SECRET_KEY=supermarket-secret-key-2024
+      - DEBUG=True
+    depends_on:
+      mysql:
+        condition: service_healthy
+    volumes:
+      - .:/app
+    networks:
+      - supermarket_network
+    command: >
+      sh -c "
+        echo 'Waiting for database to be ready...' &&
+        sleep 10 &&
+        echo 'Running data initialization...' &&
+        python init_data.py &&
+        echo 'Starting FastAPI application...' &&
+        uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+      "
+
+volumes:
+  mysql_data:
+
+networks:
+  supermarket_network:
+    driver: bridge

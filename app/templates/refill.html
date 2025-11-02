@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bổ sung hàng hóa - Supermarket Management</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .alert-card {
+            border-left: 4px solid #dc3545;
+        }
+
+        .refill-form {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .table-container {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-store"></i> Supermarket Management
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/">Trang chủ</a>
+                <a class="nav-link" href="/ui/crud">Quản lý dữ liệu</a>
+                <a class="nav-link" href="/stats">Thống kê</a>
+                <a class="nav-link active" href="/ui/refill">Bổ sung hàng</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid py-4">
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <h1><i class="fas fa-boxes"></i> Bổ sung hàng hóa từ kho lên quầy</h1>
+                <p class="text-muted">Quản lý việc bổ sung hàng hóa từ kho lên quầy bán</p>
+            </div>
+        </div>
+
+        <!-- Cảnh báo hàng sắp hết -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card alert-card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-exclamation-triangle text-warning"></i> Cảnh báo hàng sắp hết trên quầy
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped" id="alerts-table">
+                                <thead>
+                                    <tr>
+                                        <th>Quầy</th>
+                                        <th>Sản phẩm</th>
+                                        <th>Hiện tại</th>
+                                        <th>Ngưỡng</th>
+                                        <th>Trong kho</th>
+                                        <th>Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Form bổ sung hàng -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-plus-circle"></i> Bổ sung hàng hóa</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="refillForm">
+                            <div class="mb-3">
+                                <label for="productSelect" class="form-label">Sản phẩm</label>
+                                <select id="productSelect" class="form-select" required>
+                                    <option value="">-- Chọn sản phẩm --</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label for="counterSelect" class="form-label">Quầy hàng</label>
+                                <select id="counterSelect" class="form-select" required>
+                                    <option value="">-- Chọn quầy --</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label for="warehouseSelect" class="form-label">Kho</label>
+                                <select id="warehouseSelect" class="form-select" required>
+                                    <option value="">-- Chọn kho --</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label for="quantity" class="form-label">Số lượng</label>
+                                <input type="number" id="quantity" class="form-control" min="1" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-arrow-up"></i> Bổ sung hàng
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-search"></i> Tìm kiếm sản phẩm</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <input type="text" id="searchInput" class="form-control" placeholder="Tìm kiếm sản phẩm...">
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm" id="search-results">
+                                <thead>
+                                    <tr>
+                                        <th>Sản phẩm</th>
+                                        <th>Trên quầy</th>
+                                        <th>Trong kho</th>
+                                        <th>Giá bán</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Danh sách sản phẩm theo chủng loại -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-list"></i> Sản phẩm theo chủng loại</h5>
+                        <div class="row mt-2">
+                            <div class="col-md-6">
+                                <select id="categoryFilter" class="form-select">
+                                    <option value="">-- Chọn chủng loại --</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <select id="counterFilter" class="form-select">
+                                    <option value="">-- Chọn quầy --</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped" id="products-table">
+                                <thead>
+                                    <tr>
+                                        <th>Sản phẩm</th>
+                                        <th>Chủng loại</th>
+                                        <th>Trên quầy</th>
+                                        <th>Trong kho</th>
+                                        <th>Tổng</th>
+                                        <th>Giá bán</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let refillData = {};
+        let alertsData = [];
+
+        // Load initial data
+        async function loadRefillData() {
+            try {
+                const response = await fetch('/ui/api/refill');
+                refillData = await response.json();
+
+                // Load alerts
+                await loadAlerts();
+
+                // Load dropdowns
+                await loadDropdowns();
+
+                // Load all products
+                loadAllProducts();
+            } catch (error) {
+                console.error('Error loading refill data:', error);
+                showAlert('Lỗi khi tải dữ liệu: ' + error.message, 'danger');
+            }
+        }
+
+        // Load alerts
+        async function loadAlerts() {
+            const tbody = document.querySelector('#alerts-table tbody');
+            tbody.innerHTML = ''; // Clear existing rows
+
+            try {
+                const response = await fetch('/stats/display-status');
+                alertsData = await response.json(); // Store data globally
+
+                if (!response.ok) {
+                    throw new Error(alertsData.detail || 'Failed to fetch display status');
+                }
+
+                alertsData.forEach(alert => {
+                    const row = tbody.insertRow();
+                    row.innerHTML = `
+                        <td>${alert.CounterName || 'N/A'}</td>
+                        <td>${alert.ProductName || 'N/A'}</td>
+                        <td>${alert.CurrentDisplayQty || 0}</td>
+                        <td>${alert.RefillThreshold || 0}</td>
+                        <td>${alert.WarehouseQty || 0}</td>
+                        <td>
+                            <button class="btn btn-sm btn-warning" onclick="quickRefill(${alert.ProductID}, ${alert.CounterID})">
+                                <i class="fas fa-arrow-up"></i> Bổ sung
+                            </button>
+                        </td>
+                    `;
+                });
+            } catch (error) {
+                console.error('Error loading alerts:', error);
+                alertsData = []; // Clear data on error
+                const row = tbody.insertRow();
+                const cell = row.insertCell();
+                cell.colSpan = 6;
+                cell.textContent = 'Lỗi khi tải dữ liệu cảnh báo.';
+                cell.style.textAlign = 'center';
+            }
+        }
+
+        // Load dropdowns
+        async function loadDropdowns() {
+            const productSelect = document.getElementById('productSelect');
+            const counterSelect = document.getElementById('counterSelect');
+            const counterFilter = document.getElementById('counterFilter');
+            const warehouseSelect = document.getElementById('warehouseSelect');
+            const categoryFilter = document.getElementById('categoryFilter');
+
+            // Clear existing options
+            productSelect.innerHTML = '<option value="">-- Chọn sản phẩm --</option>';
+            counterSelect.innerHTML = '<option value="">-- Chọn quầy --</option>';
+            counterFilter.innerHTML = '<option value="">-- Chọn quầy --</option>';
+            warehouseSelect.innerHTML = '<option value="">-- Chọn kho --</option>';
+            categoryFilter.innerHTML = '<option value="">-- Chọn chủng loại --</option>';
+
+            // --- 1. Load Products and Categories ---
+            try {
+                const response = await fetch('/ui/api/products/all-by-total');
+                const data = await response.json();
+                if (data.products) {
+                    const categories = new Map();
+
+                    data.products.forEach(product => {
+                        // Populate products dropdown
+                        const productOption = document.createElement('option');
+                        productOption.value = product.ProductID;
+                        productOption.textContent = product.ProductName;
+                        productSelect.appendChild(productOption);
+
+                        // Collect unique categories
+                        if (product.CategoryID && product.CategoryName) {
+                            categories.set(product.CategoryID, product.CategoryName);
+                        }
+                    });
+
+                    // Populate categories dropdown
+                    categories.forEach((name, id) => {
+                        const categoryOption = document.createElement('option');
+                        categoryOption.value = id;
+                        categoryOption.textContent = name;
+                        categoryFilter.appendChild(categoryOption);
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading products/categories for dropdowns:', error);
+            }
+
+            // --- 2. Load Counters ---
+            refillData.counters.forEach(counter => {
+                const option1 = document.createElement('option');
+                option1.value = counter.CounterID;
+                option1.textContent = counter.CounterName;
+                counterSelect.appendChild(option1.cloneNode(true));
+                counterFilter.appendChild(option1);
+            });
+
+            // --- 3. Load Warehouses ---
+            refillData.warehouses.forEach(warehouse => {
+                const option = document.createElement('option');
+                option.value = warehouse.WarehouseID;
+                option.textContent = warehouse.WarehouseName;
+                warehouseSelect.appendChild(option);
+            });
+        }
+
+        // Load all products
+        async function loadAllProducts() {
+            try {
+                const response = await fetch('/ui/api/products/all-by-total');
+                const data = await response.json();
+                displayProducts(data.products);
+            } catch (error) {
+                console.error('Error loading products:', error);
+            }
+        }
+
+        // Display products
+        function displayProducts(products) {
+            const tbody = document.querySelector('#products-table tbody');
+            tbody.innerHTML = '';
+
+            products.forEach(product => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>${product.ProductName || 'N/A'}</td>
+                    <td>${product.CategoryName || 'N/A'}</td>
+                    <td>${product.OnDisplay || 0}</td>
+                    <td>${product.InWarehouse || 0}</td>
+                    <td>${product.TotalQty || 0}</td>
+                    <td>${new Intl.NumberFormat('vi-VN').format(product.SellingPrice || 0)} VNĐ</td>
+                `;
+            });
+        }
+
+        // Search products
+        document.getElementById('searchInput').addEventListener('input', async function () {
+            const query = this.value;
+            if (query.length < 2) return;
+
+            try {
+                const response = await fetch(`/ui/api/search/products?q=${encodeURIComponent(query)}`);
+                const data = await response.json();
+                displaySearchResults(data.products);
+            } catch (error) {
+                console.error('Error searching products:', error);
+            }
+        });
+
+        // Display search results
+        function displaySearchResults(products) {
+            const tbody = document.querySelector('#search-results tbody');
+            tbody.innerHTML = '';
+
+            products.forEach(product => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>${product.ProductName || 'N/A'}</td>
+                    <td>${product.OnDisplay || 0}</td>
+                    <td>${product.InWarehouse || 0}</td>
+                    <td>${new Intl.NumberFormat('vi-VN').format(product.SellingPrice || 0)} VNĐ</td>
+                `;
+            });
+        }
+
+        // Quick refill
+        function quickRefill(productId, counterId) {
+            // Set product and counter dropdowns
+            document.getElementById('productSelect').value = productId;
+            document.getElementById('counterSelect').value = counterId;
+
+            // Find the specific alert to get warehouse details
+            const alert = alertsData.find(a => a.ProductID === productId && a.CounterID === counterId);
+
+            const warehouseSelect = document.getElementById('warehouseSelect');
+            warehouseSelect.innerHTML = '<option value="">-- Chọn kho --</option>'; // Clear old options
+
+            if (alert && refillData.warehouses) {
+                const warehouseDetailsMap = new Map();
+                if (alert.WarehouseDetails) {
+                    alert.WarehouseDetails.forEach(detail => {
+                        warehouseDetailsMap.set(detail.Id, detail.Quantity);
+                    });
+                }
+
+                // Populate warehouse dropdown with quantity info
+                refillData.warehouses.forEach(warehouse => {
+                    const quantity = warehouseDetailsMap.get(warehouse.WarehouseID) || 0;
+                    const option = document.createElement('option');
+                    option.value = warehouse.WarehouseID;
+                    option.textContent = `${warehouse.WarehouseName} (còn ${quantity})`;
+                    warehouseSelect.appendChild(option);
+                });
+            }
+
+            // Focus on quantity input
+            document.getElementById('quantity').focus();
+        }
+
+        // Form submit
+        document.getElementById('refillForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const formData = {
+                product_id: parseInt(document.getElementById('productSelect').value),
+                counter_id: parseInt(document.getElementById('counterSelect').value),
+                warehouse_id: parseInt(document.getElementById('warehouseSelect').value),
+                quantity: parseInt(document.getElementById('quantity').value)
+            };
+
+            try {
+                const response = await fetch('/ui/api/refill', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    alert(result.message, 'success');
+                    this.reset();
+                    loadRefillData(); // Reload data
+                } else {
+                    alert('Lỗi: ' + result.detail, 'danger');
+                }
+            } catch (error) {
+                alert('Lỗi khi bổ sung hàng: ' + error.message, 'danger');
+            }
+        });
+
+        // Filter by category
+        document.getElementById('categoryFilter').addEventListener('change', async function () {
+            const categoryId = this.value;
+            if (!categoryId) {
+                loadAllProducts();
+                return;
+            }
+
+            try {
+                const response = await fetch(`/ui/api/products/by-category/${categoryId}`);
+                const data = await response.json();
+                displayProducts(data.products);
+            } catch (error) {
+                console.error('Error loading products by category:', error);
+            }
+        });
+
+        // Filter by counter
+        document.getElementById('counterFilter').addEventListener('change', async function () {
+            const counterId = this.value;
+            if (!counterId) {
+                loadAllProducts();
+                return;
+            }
+
+            try {
+                const response = await fetch(`/ui/api/products/by-counter/${counterId}`);
+                const data = await response.json();
+                displayProducts(data.products);
+            } catch (error) {
+                console.error('Error loading products by counter:', error);
+            }
+        });
+
+        // Show alert
+        function showAlert(message, type) {
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type} alert-dismissible fade show`;
+            alert.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            document.body.insertBefore(alert, document.body.firstChild);
+
+            setTimeout(() => {
+                if (alert.parentNode) {
+                    alert.parentNode.removeChild(alert);
+                }
+            }, 0);
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function () {
+            loadRefillData();
+        });
+    </script>
+</body>
+
+</html>

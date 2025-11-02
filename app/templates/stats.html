@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thống kê - Supermarket Management</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .stats-card {
+            transition: transform 0.3s ease;
+            border: none;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .stats-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        .alert-custom {
+            border-left: 4px solid #dc3545;
+        }
+
+        .table-responsive {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-store"></i> Supermarket Management
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/">Trang chủ</a>
+                <a class="nav-link" href="/ui/crud">Quản lý dữ liệu</a>
+                <a class="nav-link active" href="/stats">Thống kê</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid py-4">
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <h1><i class="fas fa-chart-bar"></i> Dashboard Thống kê</h1>
+                <p class="text-muted">Tổng quan hệ thống siêu thị</p>
+            </div>
+        </div>
+
+        <!-- Tổng quan -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card stats-card bg-primary text-white">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h4 id="total-products">-</h4>
+                                <p class="mb-0">Tổng sản phẩm</p>
+                            </div>
+                            <i class="fas fa-boxes fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stats-card bg-success text-white">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h4 id="total-orders">-</h4>
+                                <p class="mb-0">Tổng đơn hàng</p>
+                            </div>
+                            <i class="fas fa-shopping-cart fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stats-card bg-warning text-white">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h4 id="total-customers">-</h4>
+                                <p class="mb-0">Tổng khách hàng</p>
+                            </div>
+                            <i class="fas fa-users fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stats-card bg-info text-white">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h4 id="total-revenue">-</h4>
+                                <p class="mb-0">Tổng doanh thu</p>
+                            </div>
+                            <i class="fas fa-dollar-sign fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <ul class="nav nav-tabs" id="statsTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="inventory-tab" data-bs-toggle="tab" data-bs-target="#inventory"
+                    type="button">
+                    <i class="fas fa-warehouse"></i> Tồn kho
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="sales-tab" data-bs-toggle="tab" data-bs-target="#sales" type="button">
+                    <i class="fas fa-chart-line"></i> Doanh thu
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="customers-tab" data-bs-toggle="tab" data-bs-target="#customers"
+                    type="button">
+                    <i class="fas fa-users"></i> Khách hàng
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="employees-tab" data-bs-toggle="tab" data-bs-target="#employees"
+                    type="button">
+                    <i class="fas fa-user-tie"></i> Nhân viên
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="suppliers-tab" data-bs-toggle="tab" data-bs-target="#suppliers"
+                    type="button">
+                    <i class="fas fa-truck"></i> Nhà cung cấp
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="alerts-tab" data-bs-toggle="tab" data-bs-target="#alerts" type="button">
+                    <i class="fas fa-exclamation-triangle"></i> Cảnh báo
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="pricing-tab" data-bs-toggle="tab" data-bs-target="#pricing" type="button">
+                    <i class="fas fa-tags"></i> Quản lý giá
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content" id="statsTabsContent">
+            <!-- Tồn kho -->
+            <div class="tab-pane fade show active" id="inventory" role="tabpanel">
+                <div class="row mt-4">
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5><i class="fas fa-list"></i> Tổng quan tồn kho</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-striped" id="inventory-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Sản phẩm</th>
+                                                <th>Trên quầy</th>
+                                                <th>Trong kho</th>
+                                                <th>Tổng</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5><i class="fas fa-exclamation-triangle"></i> Hàng sắp hết trên quầy</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-striped" id="low-stock-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Quầy</th>
+                                                <th>Sản phẩm</th>
+                                                <th>Hiện tại</th>
+                                                <th>Ngưỡng</th>
+                                                <th>Kho</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Doanh thu -->
+            <div class="tab-pane fade" id="sales" role="tabpanel">
+                <div class="row mt-4">
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5><i class="fas fa-chart-bar"></i> Top sản phẩm bán chạy</h5>
+                                <div class="row mt-2">
+                                    <div class="col-md-6">
+                                        <select class="form-select" id="sales-year">
+                                            <option value="2025">2025</option>
+                                            <option value="2024">2024</option>
+                                            <option value="2023">2023</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <select class="form-select" id="sales-month">
+                                            <option value="1">Tháng 1</option>
+                                            <option value="2">Tháng 2</option>
+                                            <option value="3">Tháng 3</option>
+                                            <option value="4">Tháng 4</option>
+                                            <option value="5">Tháng 5</option>
+                                            <option value="6">Tháng 6</option>
+                                            <option value="7">Tháng 7</option>
+                                            <option value="8">Tháng 8</option>
+                                            <option value="9" selected>Tháng 9</option>
+                                            <option value="10">Tháng 10</option>
+                                            <option value="11">Tháng 11</option>
+                                            <option value="12">Tháng 12</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-striped" id="top-products-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Sản phẩm</th>
+                                                <th>Doanh thu</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5><i class="fas fa-chart-pie"></i> Biểu đồ doanh thu</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-container">
+                                    <canvas id="revenueChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Khách hàng -->
+            <div class="tab-pane fade" id="customers" role="tabpanel">
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5><i class="fas fa-crown"></i> Xếp hạng khách hàng thân thiết</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-striped" id="customers-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Hạng</th>
+                                                <th>Khách hàng</th>
+                                                <th>Tổng chi tiêu</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Nhân viên -->
+            <div class="tab-pane fade" id="employees" role="tabpanel">
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5><i class="fas fa-trophy"></i> Xếp hạng nhân viên theo doanh số</h5>
+                                <div class="row mt-2">
+                                    <div class="col-md-6">
+                                        <select class="form-select" id="emp-year">
+                                            <option value="2025">2025</option>
+                                            <option value="2024">2024</option>
+                                            <option value="2023">2023</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <select class="form-select" id="emp-month">
+                                            <option value="1">Tháng 1</option>
+                                            <option value="2">Tháng 2</option>
+                                            <option value="3">Tháng 3</option>
+                                            <option value="4">Tháng 4</option>
+                                            <option value="5">Tháng 5</option>
+                                            <option value="6">Tháng 6</option>
+                                            <option value="7">Tháng 7</option>
+                                            <option value="8">Tháng 8</option>
+                                            <option value="9" selected>Tháng 9</option>
+                                            <option value="10">Tháng 10</option>
+                                            <option value="11">Tháng 11</option>
+                                            <option value="12">Tháng 12</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-striped" id="employees-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Hạng</th>
+                                                <th>Nhân viên</th>
+                                                <th>Doanh số</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Nhà cung cấp -->
+            <div class="tab-pane fade" id="suppliers" role="tabpanel">
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5><i class="fas fa-truck"></i> Xếp hạng nhà cung cấp</h5>
+                                <div class="row mt-2">
+                                    <div class="col-md-6">
+                                        <select class="form-select" id="sup-year">
+                                            <option value="2025">2025</option>
+                                            <option value="2024">2024</option>
+                                            <option value="2023">2023</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <select class="form-select" id="sup-month">
+                                            <option value="1">Tháng 1</option>
+                                            <option value="2">Tháng 2</option>
+                                            <option value="3">Tháng 3</option>
+                                            <option value="4">Tháng 4</option>
+                                            <option value="5">Tháng 5</option>
+                                            <option value="6">Tháng 6</option>
+                                            <option value="7">Tháng 7</option>
+                                            <option value="8">Tháng 8</option>
+                                            <option value="9" selected>Tháng 9</option>
+                                            <option value="10">Tháng 10</option>
+                                            <option value="11">Tháng 11</option>
+                                            <option value="12">Tháng 12</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-striped" id="suppliers-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Hạng</th>
+                                                <th>Nhà cung cấp</th>
+                                                <th>Doanh thu</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cảnh báo -->
+            <div class="tab-pane fade" id="alerts" role="tabpanel">
+                <div class="row mt-4">
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5><i class="fas fa-exclamation-triangle text-warning"></i> Hàng sắp hết hạn</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-striped" id="expiring-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Sản phẩm</th>
+                                                <th>Ngày nhập</th>
+                                                <th>Hạn sử dụng</th>
+                                                <th>Còn lại (ngày)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5><i class="fas fa-times-circle text-danger"></i> Hàng hết kho nhưng còn trên quầy
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-striped" id="out-of-warehouse-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Quầy</th>
+                                                <th>Sản phẩm</th>
+                                                <th>Trên quầy</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quản lý giá -->
+            <div class="tab-pane fade" id="pricing" role="tabpanel">
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5><i class="fas fa-tags"></i> Cập nhật giá cho hàng gần hết hạn</h5>
+                                <p class="text-muted">Tự động giảm giá cho các sản phẩm sắp hết hạn theo quy tắc</p>
+                            </div>
+                            <div class="card-body">
+                                <div class="alert alert-info">
+                                    <h6><i class="fas fa-info-circle"></i> Quy tắc giảm giá:</h6>
+                                    <ul class="mb-0">
+                                        <li><strong>Lương thực (đồ khô):</strong> Giảm 50% khi còn hạn dưới 5 ngày</li>
+                                        <li><strong>Rau quả:</strong> Giảm 50% khi còn hạn dưới 1 ngày</li>
+                                        <li><strong>Thực phẩm tươi:</strong> Giảm 30% khi còn hạn dưới 2 ngày</li>
+                                    </ul>
+                                </div>
+                                <button class="btn btn-warning" onclick="updateNearExpiryPrices()">
+                                    <i class="fas fa-tags"></i> Cập nhật giá tự động
+                                </button>
+                                <div id="pricing-result" class="mt-3"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Load overview data
+        async function loadOverview() {
+            try {
+                const response = await fetch('/reports/overview');
+                const data = await response.json();
+
+                document.getElementById('total-products').textContent = data.total_products || 0;
+                document.getElementById('total-orders').textContent = data.total_orders || 0;
+                document.getElementById('total-customers').textContent = data.total_customers || 0;
+                document.getElementById('total-revenue').textContent = new Intl.NumberFormat('vi-VN').format(data.total_revenue || 0) + ' VNĐ';
+            } catch (error) {
+                console.error('Error loading overview:', error);
+            }
+        }
+
+        // Load inventory data
+        async function loadInventory() {
+            try {
+                const response = await fetch('/reports/inventory/overview');
+                const data = await response.json();
+
+                const tbody = document.querySelector('#inventory-table tbody');
+                tbody.innerHTML = '';
+
+                data.forEach(item => {
+                    const row = tbody.insertRow();
+                    row.innerHTML = `
+                        <td>${item.ProductName || 'N/A'}</td>
+                        <td>${item.OnDisplay || 0}</td>
+                        <td>${item.InWarehouse || 0}</td>
+                        <td>${item.Total || 0}</td>
+                    `;
+                });
+            } catch (error) {
+                console.error('Error loading inventory:', error);
+            }
+        }
+
+        // Load low stock data
+        async function loadLowStock() {
+            try {
+                const response = await fetch('/reports/inventory/low-stock-on-display');
+                const data = await response.json();
+
+                const tbody = document.querySelector('#low-stock-table tbody');
+                tbody.innerHTML = '';
+
+                data.forEach(item => {
+                    const row = tbody.insertRow();
+                    row.innerHTML = `
+                        <td>${item.CounterName || 'N/A'}</td>
+                        <td>${item.ProductName || 'N/A'}</td>
+                        <td>${item.CurrentDisplayQty || 0}</td>
+                        <td>${item.RefillThreshold || 0}</td>
+                        <td>${item.WarehouseQty || 0}</td>
+                    `;
+                });
+            } catch (error) {
+                console.error('Error loading low stock:', error);
+            }
+        }
+
+        // Load top products
+        async function loadTopProducts() {
+            const year = document.getElementById('sales-year').value;
+            const month = document.getElementById('sales-month').value;
+
+            try {
+                const response = await fetch(`/reports/products/sales-ranking?year=${year}&month=${month}`);
+                const data = await response.json();
+
+                const tbody = document.querySelector('#top-products-table tbody');
+                tbody.innerHTML = '';
+
+                data.forEach((item, index) => {
+                    const row = tbody.insertRow();
+                    row.innerHTML = `
+                        <td>${item.ProductName || 'N/A'}</td>
+                        <td>${new Intl.NumberFormat('vi-VN').format(item.Revenue || 0)} VNĐ</td>
+                    `;
+                });
+            } catch (error) {
+                console.error('Error loading top products:', error);
+            }
+        }
+
+        // Load customers ranking
+        async function loadCustomers() {
+            try {
+                const response = await fetch('/reports/customers/ranking');
+                const data = await response.json();
+
+                const tbody = document.querySelector('#customers-table tbody');
+                tbody.innerHTML = '';
+
+                data.forEach((item, index) => {
+                    const row = tbody.insertRow();
+                    row.innerHTML = `
+                        <td>${index + 1}</td>
+                        <td>${item.FullName || 'N/A'}</td>
+                        <td>${new Intl.NumberFormat('vi-VN').format(item.TotalSpent || 0)} VNĐ</td>
+                    `;
+                });
+            } catch (error) {
+                console.error('Error loading customers:', error);
+            }
+        }
+
+        // Load employees ranking
+        async function loadEmployees() {
+            const year = document.getElementById('emp-year').value;
+            const month = document.getElementById('emp-month').value;
+
+            try {
+                const response = await fetch(`/reports/employees/${year}/${month}`);
+                const data = await response.json();
+
+                const tbody = document.querySelector('#employees-table tbody');
+                tbody.innerHTML = '';
+
+                data.forEach((item, index) => {
+                    const row = tbody.insertRow();
+                    row.innerHTML = `
+                        <td>${index + 1}</td>
+                        <td>Nhân viên ${item.EmployeeID || 'N/A'}</td>
+                        <td>${new Intl.NumberFormat('vi-VN').format(item.SalesAmount || 0)} VNĐ</td>
+                    `;
+                });
+            } catch (error) {
+                console.error('Error loading employees:', error);
+            }
+        }
+
+        // Load suppliers ranking
+        async function loadSuppliers() {
+            const year = document.getElementById('sup-year').value;
+            const month = document.getElementById('sup-month').value;
+
+            try {
+                const response = await fetch(`/reports/suppliers/${year}/${month}`);
+                const data = await response.json();
+
+                const tbody = document.querySelector('#suppliers-table tbody');
+                tbody.innerHTML = '';
+
+                data.forEach((item, index) => {
+                    const row = tbody.insertRow();
+                    row.innerHTML = `
+                        <td>${index + 1}</td>
+                        <td>${item.SupplierName || 'N/A'}</td>
+                        <td>${new Intl.NumberFormat('vi-VN').format(item.Revenue || 0)} VNĐ</td>
+                    `;
+                });
+            } catch (error) {
+                console.error('Error loading suppliers:', error);
+            }
+        }
+
+        // Load expiring products
+        async function loadExpiring() {
+            try {
+                const response = await fetch('/reports/inventory/expiring?days=7');
+                const data = await response.json();
+
+                const tbody = document.querySelector('#expiring-table tbody');
+                tbody.innerHTML = '';
+
+                data.forEach(item => {
+                    const row = tbody.insertRow();
+                    row.innerHTML = `
+                        <td>${item.ProductName || 'N/A'}</td>
+                        <td>${item.ReceivedDate || 'N/A'}</td>
+                        <td>${item.ExpiryDate || 'N/A'}</td>
+                        <td>${item.DaysLeft || 0}</td>
+                    `;
+                });
+            } catch (error) {
+                console.error('Error loading expiring products:', error);
+            }
+        }
+
+        // Load out of warehouse
+        async function loadOutOfWarehouse() {
+            try {
+                const response = await fetch('/reports/inventory/out-of-warehouse');
+                const data = await response.json();
+
+                const tbody = document.querySelector('#out-of-warehouse-table tbody');
+                tbody.innerHTML = '';
+
+                data.forEach(item => {
+                    const row = tbody.insertRow();
+                    row.innerHTML = `
+                        <td>Quầy ${item.CounterID || 'N/A'}</td>
+                        <td>${item.ProductName || 'N/A'}</td>
+                        <td>${item.CurrentDisplayQty || 0}</td>
+                    `;
+                });
+            } catch (error) {
+                console.error('Error loading out of warehouse:', error);
+            }
+        }
+
+        // Event listeners
+        document.getElementById('sales-year').addEventListener('change', loadTopProducts);
+        document.getElementById('sales-month').addEventListener('change', loadTopProducts);
+        document.getElementById('emp-year').addEventListener('change', loadEmployees);
+        document.getElementById('emp-month').addEventListener('change', loadEmployees);
+        document.getElementById('sup-year').addEventListener('change', loadSuppliers);
+        document.getElementById('sup-month').addEventListener('change', loadSuppliers);
+
+        // Tab change events
+        document.getElementById('inventory-tab').addEventListener('click', () => {
+            loadInventory();
+            loadLowStock();
+        });
+
+        document.getElementById('sales-tab').addEventListener('click', () => {
+            loadTopProducts();
+        });
+
+        document.getElementById('customers-tab').addEventListener('click', () => {
+            loadCustomers();
+        });
+
+        document.getElementById('employees-tab').addEventListener('click', () => {
+            loadEmployees();
+        });
+
+        document.getElementById('suppliers-tab').addEventListener('click', () => {
+            loadSuppliers();
+        });
+
+        document.getElementById('alerts-tab').addEventListener('click', () => {
+            loadExpiring();
+            loadOutOfWarehouse();
+        });
+
+        document.getElementById('pricing-tab').addEventListener('click', () => {
+            // Load pricing tab content if needed
+        });
+
+        // Update near expiry prices
+        async function updateNearExpiryPrices() {
+            try {
+                const response = await fetch('/ui/api/update-near-expiry-prices', {
+                    method: 'POST'
+                });
+                const result = await response.json();
+
+                const resultDiv = document.getElementById('pricing-result');
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <div class="alert alert-success">
+                            <i class="fas fa-check-circle"></i> ${result.message}
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-circle"></i> Lỗi: ${result.detail}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                const resultDiv = document.getElementById('pricing-result');
+                resultDiv.innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-circle"></i> Lỗi: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadOverview();
+            loadInventory();
+            loadLowStock();
+        });
+    </script>
+</body>
+
+</html>
