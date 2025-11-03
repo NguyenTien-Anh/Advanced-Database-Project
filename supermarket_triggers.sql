@@ -283,6 +283,7 @@ BEGIN
     DECLARE b_id BIGINT;
     DECLARE b_qty INT;
 
+    -- Lấy tổng số lượng hàng hiện có trong kho
     SELECT COALESCE(SUM(Quantity),0)
     INTO stock
     FROM InventoryLot il
@@ -297,8 +298,9 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Not enough stock in warehouse to refill';
     ELSE
         SET remain = p_Quantity;
-
+        -- Lặp qua các lô hàng để trừ hàng theo FIFO (xuất trước từ các lô hàng nhập vào sớm nhất)
         WHILE remain > 0 DO
+            -- chọn ra lô hàng cũ nhất còn hàng
             SELECT il.BatchID, il.Quantity
             INTO b_id, b_qty
             FROM InventoryLot il
@@ -311,11 +313,13 @@ BEGIN
                 SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Inconsistent inventory while refilling';
             END IF;
 
+            -- Nếu lô đó có đủ hàng cho phần còn lại cần xuất → Trừ trực tiếp và kết thúc vòng lặp.
             IF b_qty >= remain THEN
                 UPDATE InventoryLot
                 SET Quantity = Quantity - remain
                 WHERE WarehouseID = p_WarehouseID AND BatchID = b_id;
                 SET remain = 0;
+            -- Nếu lô không đủ, thì trừ hết lô đó rồi qua lô khác
             ELSE
                 UPDATE InventoryLot
                 SET Quantity = 0

@@ -195,6 +195,16 @@ CREATE TABLE ManageProduct (
     CONSTRAINT fk_manageproduct_product FOREIGN KEY (ProductID) REFERENCES Product (ProductID)
 );
 
+CREATE TABLE SaleFromDisplay (
+    OrderID      INT,         -- Mã đơn hàng
+    ProductID    INT,         -- Mã sản phẩm
+    CounterID    INT,         -- Mã quầy hàng mà sản phẩm được bán từ
+    PRIMARY KEY (OrderID, ProductID),  -- Mỗi sản phẩm trong đơn thuộc 1 quầy
+    FOREIGN KEY (OrderID) REFERENCES Orders(OrderID),
+    FOREIGN KEY (ProductID) REFERENCES Product(ProductID),
+    FOREIGN KEY (CounterID) REFERENCES Counter(CounterID)
+);
+
 CREATE INDEX ix_employee_position ON Employee (PositionID);
 
 CREATE INDEX ix_empsalary_employee ON EmployeeSalary (EmployeeID);

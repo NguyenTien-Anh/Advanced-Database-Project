@@ -24,6 +24,7 @@ DROP PROCEDURE IF EXISTS sp_update_near_expiry_prices //
 DROP PROCEDURE IF EXISTS sp_display_status //
 
 -- ========= Scalar functions =========
+-- tính số ngày còn lại trước khi một lô hàng hết hạn sử dụng.
 CREATE FUNCTION fn_days_left(p_BatchID BIGINT, p_AsOf DATE)
 RETURNS INT
 DETERMINISTIC
@@ -38,6 +39,7 @@ BEGIN
   RETURN v_shelf - DATEDIFF(p_AsOf, v_recv);
 END//
 
+-- tính tổng số lượng sản phẩm đang có trên tất cả các quầy trưng bày
 CREATE FUNCTION fn_total_display_qty(p_ProductID INT)
 RETURNS INT
 DETERMINISTIC
@@ -48,6 +50,7 @@ BEGIN
   RETURN v_total;
 END//
 
+-- tính tổng số lượng hàng hóa còn lại trong tất cả kho hoặc 1 kho cụ thể
 CREATE FUNCTION fn_total_warehouse_qty(p_ProductID INT, p_WarehouseID INT)
 RETURNS INT
 DETERMINISTIC
@@ -61,6 +64,7 @@ BEGIN
   RETURN v_total;
 END//
 
+-- tính tổng số lượng hiện có của 1 sản phẩm
 CREATE FUNCTION fn_total_stock(p_ProductID INT)
 RETURNS INT
 DETERMINISTIC
@@ -251,16 +255,16 @@ BEGIN
         d.CurrentDisplayQty ASC;
 END//
 
+-- lấy danh sách các sản phẩm đang được trưng bày tại một quầy hàng, sắp xếp kết quả theo số lượng trưng bày hiện tại
 CREATE PROCEDURE sp_list_by_counter_sorted_by_display_qty(IN p_CounterID INT)
 BEGIN
   SELECT 
         d.CounterID, 
         p.ProductID, 
         p.ProductName,
-        c.CategoryName,  -- THÊM TÊN CATEGORY
+        c.CategoryName,
         fn_total_display_qty(p.ProductID) as OnDisplay,
         p.SellingPrice,
-        -- THÊM TỒN KHO: Sử dụng hàm để lấy tổng tồn kho từ tất cả các kho
         fn_total_stock(p.ProductID) AS TotalQty,
         fn_total_warehouse_qty(p.ProductID, NULL) AS InWarehouse 
   FROM 
@@ -268,20 +272,21 @@ BEGIN
   JOIN 
         Product p ON p.ProductID = d.ProductID
   JOIN 
-        Counter counter ON counter.CounterID = d.CounterID -- JOIN BẢNG Counter
+        Counter counter ON counter.CounterID = d.CounterID
   JOIN 
-        Category c ON c.CategoryID = p.CategoryID -- JOIN BẢNG CATEGORY
+        Category c ON c.CategoryID = p.CategoryID
   WHERE 
         d.CounterID = p_CounterID
   ORDER BY 
         d.CurrentDisplayQty ASC;
 END//
 
+-- liệt kê những sản phẩm đang có số lượng trưng bày thấp hơn ngưỡng cần bổ sung nhưng vẫn còn hàng trong kho
 CREATE PROCEDURE sp_list_low_on_display_but_has_warehouse()
 BEGIN
   SELECT 
         d.CounterID, 
-        c.CounterName,  -- THÊM CỘT TÊN QUẦY
+        c.CounterName,
         d.ProductID, 
         p.ProductName,
         d.CurrentDisplayQty, 
@@ -292,7 +297,7 @@ BEGIN
   JOIN 
         Product p ON p.ProductID = d.ProductID
   JOIN 
-        Counter c ON c.CounterID = d.CounterID  -- THÊM JOIN VỚI BẢNG COUNTER
+        Counter c ON c.CounterID = d.CounterID
   WHERE 
         d.CurrentDisplayQty < d.RefillThreshold
     AND 
@@ -301,6 +306,7 @@ BEGIN
         d.CurrentDisplayQty ASC;
 END//
 
+-- Liệt kê những sản phẩm đang được trưng bày nhưng đã hết sạch hàng trong kho
 CREATE PROCEDURE sp_list_out_of_warehouse_but_on_display()
 BEGIN
   SELECT d.CounterID, d.ProductID, p.ProductName,
@@ -311,13 +317,14 @@ BEGIN
     AND d.CurrentDisplayQty > 0;
 END//
 
+-- liệt kê toàn bộ sản phẩm, sắp xếp theo tổng số lượng tồn kho ít nhất
 CREATE PROCEDURE sp_list_all_by_total_qty()
 BEGIN
     SELECT 
         p.ProductID, 
         p.ProductName,
-        c.CategoryID,       -- THÊM CATEGORY ID
-        c.CategoryName,     -- THÊM TÊN CATEGORY
+        c.CategoryID,
+        c.CategoryName,
         fn_total_display_qty(p.ProductID) AS OnDisplay,
         fn_total_warehouse_qty(p.ProductID, NULL) AS InWarehouse,
         fn_total_stock(p.ProductID) AS TotalQty,
@@ -325,11 +332,12 @@ BEGIN
     FROM 
         Product p
     JOIN 
-        Category c ON p.CategoryID = c.CategoryID  -- THÊM PHÉP JOIN
+        Category c ON p.CategoryID = c.CategoryID
     ORDER BY 
         TotalQty ASC, p.ProductID ASC;
 END//
 
+-- lập báo cáo doanh thu theo từng sản phẩm trong một tháng và năm, sắp xếp theo doanh thu giảm dần.
 CREATE PROCEDURE sp_products_by_revenue_desc(IN p_Year INT, IN p_Month INT)
 BEGIN
   SELECT od.ProductID, p.ProductName,
@@ -342,6 +350,7 @@ BEGIN
   ORDER BY Revenue DESC, od.ProductID ASC;
 END//
 
+-- tổng số tiền mỗi khách hàng chi từ trước đến nay
 CREATE PROCEDURE sp_rank_customers_alltime()
 BEGIN
   SELECT c.CustomerID, c.FullName,
@@ -353,6 +362,7 @@ BEGIN
   ORDER BY TotalSpent DESC, c.CustomerID ASC;
 END//
 
+-- Tổng doanh số của mỗi nhân viên trong một tháng và năm
 CREATE PROCEDURE sp_rank_employees_by_sales(IN p_Year INT, IN p_Month INT)
 BEGIN
   SELECT e.EmployeeID,
@@ -365,6 +375,7 @@ BEGIN
   ORDER BY SalesAmount DESC, e.EmployeeID ASC;
 END//
 
+-- Xếp hạng nhà cung cấp theo doanh thu trong một tháng và năm
 CREATE PROCEDURE sp_rank_suppliers_by_revenue(IN p_Year INT, IN p_Month INT)
 BEGIN
   SELECT s.SupplierID, s.SupplierName,
@@ -422,10 +433,10 @@ BEGIN
         p.ProductName,
         d.CurrentDisplayQty, 
         d.RefillThreshold,
-        fn_total_warehouse_qty(d.ProductID, NULL) AS TotalWarehouseQty, -- Lấy tổng tồn kho
+        fn_total_warehouse_qty(d.ProductID, NULL) AS TotalWarehouseQty,
         w.WarehouseID,
-        w.WarehouseName,                                                 -- Tên kho
-        il.Quantity AS WarehouseQty,                                     -- Số lượng tồn kho tại kho đó
+        w.WarehouseName,
+        il.Quantity AS WarehouseQty,
         'LOW' AS Status
     FROM 
         Display d
